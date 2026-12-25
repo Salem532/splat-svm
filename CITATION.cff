@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+title: SPLAT — Large-scale Twin Support Vector Machine with Surrogate Piecewise Linear Approximated Kernel
+message: "If you use this software, please cite it as below."
+type: software
+authors:
+  - given-names: Wanrong
+    family-names: Li
+    email: lwr1535@163.com
+    affiliation: Shenzhen University
+version: 0.1.0
+date-released: 2026-12-25
+license: MIT
+repository-code: https://github.com/Salem532/splat-svm

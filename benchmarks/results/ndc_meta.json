@@ -1,0 +1,7 @@
+{
+  "platform_note": "Measured on the local machine (Numba JIT); all SPLAT runs fixed T=10 epochs, p=5, C=1, gamma=100, chi2.",
+  "splat_loglog_slope_n_ge_4k": 0.9715221884794653,
+  "gram_budget_mb": 600.0,
+  "svc_max_ntrain": 80000,
+  "memory_accounting": "SPLAT: exact internal array counter excluding X; LIBSVM: 100 MB cache + SV storage lower bound; Exact TWSVM: 8*n^2 Gram bytes; LinearSVC: coef bytes."
+}
