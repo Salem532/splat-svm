@@ -4,6 +4,8 @@ SPLAT（基于分段线性近似核的大规模孪生支持向量机，*Surrogat
 
 英文主文档：[README.md](README.md)
 
+[![CI](https://github.com/Salem532/splat-svm/actions/workflows/ci.yml/badge.svg)](https://github.com/Salem532/splat-svm/actions/workflows/ci.yml)
+
 ## 核心特点
 
 - **无需求逆、不存 $O(n^2)$ 核矩阵**：通过分段线性（PL）近似把加性核分解为辅助矩阵 $\mathbf{U}, \mathbf{V} \in \mathbb{R}^{m \times p}$，每次梯度求值 $O(m)$，单轮 DCD 复杂度 $O(nmp)$，额外工作空间仅 $O(n + mp)$（不含原始数据 $\mathbf{X}$）。

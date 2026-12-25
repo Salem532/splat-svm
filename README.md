@@ -4,6 +4,7 @@ A scikit-learn compatible implementation of **SPLAT** — *Large-scale Twin Supp
 
 [中文说明 (README.zh-CN.md)](README.zh-CN.md)
 
+[![CI](https://github.com/Salem532/splat-svm/actions/workflows/ci.yml/badge.svg)](https://github.com/Salem532/splat-svm/actions/workflows/ci.yml)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-compatible-orange)
