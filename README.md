@@ -9,19 +9,19 @@ A scikit-learn compatible implementation of **SPLAT** — *Large-scale Twin Supp
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-compatible-orange)
 
-SPLAT solves large-scale nonlinear Twin Support Vector Machine (TWSVM) problems **without matrix inversion and without storing the $O(n^2)$ Gram matrix**. By approximating additive kernels with piecewise-linear (PL) functions, it decomposes the kernel into compact auxiliary matrices $\mathbf{U}, \mathbf{V} \in \mathbb{R}^{m \times p}$, recovering linear-style score evaluation in $O(m)$ per coordinate.
+SPLAT solves large-scale nonlinear Twin Support Vector Machine (TWSVM) problems **without matrix inversion and without storing the $`O(n^2)`$ Gram matrix**. By approximating additive kernels with piecewise-linear (PL) functions, it decomposes the kernel into compact auxiliary matrices $`\mathbf{U}, \mathbf{V} \in \mathbb{R}^{m \times p}`$, recovering linear-style score evaluation in $`O(m)`$ per coordinate.
 
 ---
 
 ## Highlights
 
-- **Linear per-epoch sample scaling:** $O(nmp)$ time and $O(nm + mp)$ total storage ($O(n + mp)$ working space excluding raw $\mathbf{X}$), versus $O(n^2m)$ per epoch for on-the-fly kernel DCD and $O(n^2)$ Gram storage.
-- **Inversion-free exact formulation:** auxiliary dual variables $\boldsymbol{\tau}$ eliminate the $(K_{++} + \gamma_1 I)^{-1}$ inverse without changing the optimal primal hyperplane.
+- **Linear per-epoch sample scaling:** $`O(nmp)`$ time and $`O(nm + mp)`$ total storage ($`O(n + mp)`$ working space excluding raw $`\mathbf{X}`$), versus $`O(n^2m)`$ per epoch for on-the-fly kernel DCD and $`O(n^2)`$ Gram storage.
+- **Inversion-free exact formulation:** auxiliary dual variables $`\boldsymbol{\tau}`$ eliminate the $`(K_{++} + \gamma_1 I)^{-1}`$ inverse without changing the optimal primal hyperplane.
 - **Drop-in scikit-learn API:** `SPLATClassifier(BaseEstimator, ClassifierMixin)` works with `clone`, `Pipeline`, `cross_val_score`, `get_params`/`set_params`, and `pickle`.
 - **Five additive kernels:** `chi2` (default), `intersection`, `hellinger`, `linear`, and `jensen_shannon`.
 - **Two backends:** fast Numba JIT inner loop (`backend="numba"`, automatically falls back if Numba is absent) and a pure NumPy reference solver (`backend="python"`), cross-checked to machine precision in tests.
-- **Built-in leakage-free preprocessing:** train-fitted min–max normalization to $[0,1]$ with test clipping (`normalize=True`), no external pipeline step required.
-- **Built-in VI residual diagnostics:** per-epoch Jacobi-scaled variational inequality residuals $r_D$ and $\bar r_D$ (Eq. 38 of the paper) are recorded out of the box.
+- **Built-in leakage-free preprocessing:** train-fitted min–max normalization to $`[0,1]`$ with test clipping (`normalize=True`), no external pipeline step required.
+- **Built-in VI residual diagnostics:** per-epoch Jacobi-scaled variational inequality residuals $`r_D`$ and $`\bar r_D`$ (Eq. 38 of the paper) are recorded out of the box.
 
 ---
 
@@ -29,57 +29,58 @@ SPLAT solves large-scale nonlinear Twin Support Vector Machine (TWSVM) problems 
 
 ### 1. Matrix-inversion-free dual problem
 
-For a class split into $\mathbf{X}_+$ and $\mathbf{X}_-$ ($n = n_+ + n_-$), one TWSVM hyperplane minimizes $\frac{1}{2}\|\varphi(\mathbf{X}_+)^\top \mathbf{w}_+\|^2 + c_1 \mathbf{1}^\top \boldsymbol{\xi} + \frac{\gamma_1}{2}\|\mathbf{w}_+\|_{\mathcal H}^2$ subject to $\varphi(\mathbf{X}_-)^\top \mathbf{w}_+ \ge \mathbf{1} - \boldsymbol{\xi}$, $\boldsymbol{\xi} \ge \mathbf{0}$. Introducing $\mathbf{t} = \varphi(\mathbf{X}_+)^\top \mathbf{w}_+$ yields an equivalent dual QPP over $\boldsymbol{\alpha} = [\boldsymbol{\tau}^\top, \boldsymbol{\lambda}^\top]^\top$:
+For a class split into $`\mathbf{X}_+`$ and $`\mathbf{X}_-`$ ($`n = n_+ + n_-`$), one TWSVM hyperplane minimizes $`\frac{1}{2}\|\varphi(\mathbf{X}_+)^\top \mathbf{w}_+\|^2 + c_1 \mathbf{1}^\top \boldsymbol{\xi} + \frac{\gamma_1}{2}\|\mathbf{w}_+\|_{\mathcal H}^2`$ subject to $`\varphi(\mathbf{X}_-)^\top \mathbf{w}_+ \ge \mathbf{1} - \boldsymbol{\xi}`$, $`\boldsymbol{\xi} \ge \mathbf{0}`$. Introducing $`\mathbf{t} = \varphi(\mathbf{X}_+)^\top \mathbf{w}_+`$ yields an equivalent dual QPP over $`\boldsymbol{\alpha} = [\boldsymbol{\tau}^\top, \boldsymbol{\lambda}^\top]^\top`$:
 
-$$
+```math
 \min_{\boldsymbol{\alpha} \in \Omega}\; J(\boldsymbol{\alpha}) = \frac{1}{2\gamma_1}\boldsymbol{\alpha}^\top \mathbf{K}\boldsymbol{\alpha} + \frac{1}{2}\boldsymbol{\tau}^\top\boldsymbol{\tau} - \mathbf{1}_{n_-}^\top\boldsymbol{\lambda},
 \qquad \Omega = \mathbb{R}^{n_+} \times [0, c_1]^{n_-},
-$$
-
-where $\boldsymbol{\tau} \in \mathbb{R}^{n_+}$ is unconstrained and $\boldsymbol{\lambda} \in [0, c_1]^{n_-}$ is box-constrained. The optimal hyperplane is recovered without matrix inversion via $\mathbf{w}_+ = \gamma_1^{-1}\varphi(\mathbf{X})\boldsymbol{\alpha}$.
+```
+where $`\boldsymbol{\tau} \in \mathbb{R}^{n_+}`$ is unconstrained and $`\boldsymbol{\lambda} \in [0, c_1]^{n_-}`$ is box-constrained. The optimal hyperplane is recovered without matrix inversion via $`\mathbf{w}_+ = \gamma_1^{-1}\varphi(\mathbf{X})\boldsymbol{\alpha}`$.
 
 ### 2. Closed-form DCD updates
 
-With current score $f_+(\mathbf{x}_i) = \frac{1}{\gamma_1}(\mathbf{K}\boldsymbol{\alpha})_i$ and self-kernel value $K_{ii}$:
+With current score $`f_+(\mathbf{x}_i) = \frac{1}{\gamma_1}(\mathbf{K}\boldsymbol{\alpha})_i`$ and self-kernel value $`K_{ii}`$:
 
-- **Positive-class block ($\tau_i$, unconstrained):**
-  $$\alpha_i \leftarrow \alpha_i - \frac{\gamma_1 (f_+(\mathbf{x}_i) + \alpha_i)}{\gamma_1 + K_{ii}}$$
-- **Negative-class block ($\lambda_i \in [0, c_1]$):**
-  $$\alpha_i \leftarrow \pi_{[0, c_1]}\!\left(\alpha_i - \frac{\gamma_1 (f_+(\mathbf{x}_i) - 1)}{K_{ii}}\right)$$
-  with the exact linear-subproblem rule when $K_{ii} = 0$ ($c_1$ if $g_i<0$, $0$ if $g_i>0$, unchanged if $g_i=0$).
+**Positive-class block** ($`\tau_i`$, unconstrained):
 
-### 3. Piecewise-linear surrogate & auxiliary aggregates $\mathbf{U}, \mathbf{V}$
+```math
+\alpha_i \leftarrow \alpha_i - \frac{\gamma_1 (f_+(\mathbf{x}_i) + \alpha_i)}{\gamma_1 + K_{ii}}
+```
+**Negative-class block** ($`\lambda_i \in [0, c_1]`$):
 
-For a uniform partition $a = e_0 < e_1 < \dots < e_p = b$ of the feature domain, the additive kernel $\mathcal{K}(\mathbf{x}, \mathbf{z}) = \sum_{j=1}^{m} \kappa(x^{(j)}, z^{(j)})$ is approximated per coordinate by the secant line on the bin containing $x^{(j)}$:
+```math
+\alpha_i \leftarrow \pi_{[0, c_1]}\!\left(\alpha_i - \frac{\gamma_1 (f_+(\mathbf{x}_i) - 1)}{K_{ii}}\right)
+```
+with the exact linear-subproblem rule when $`K_{ii} = 0`$ ($`c_1`$ if $`g_i<0`$, $`0`$ if $`g_i>0`$, unchanged if $`g_i=0`$).
 
-$$
+### 3. Piecewise-linear surrogate & auxiliary aggregates $`\mathbf{U}, \mathbf{V}`$
+
+For a uniform partition $`a = e_0 < e_1 < \dots < e_p = b`$ of the feature domain, the additive kernel $`\mathcal{K}(\mathbf{x}, \mathbf{z}) = \sum_{j=1}^{m} \kappa(x^{(j)}, z^{(j)})`$ is approximated per coordinate by the secant line on the bin containing $`x^{(j)}`$:
+
+```math
 \kappa(x, z) \approx \kappa_S(x, z) = s_k(z)\,x + b_k(z), \qquad x \in I_k.
-$$
+```
+Maintaining $`\mathbf{U}, \mathbf{V} \in \mathbb{R}^{m \times p}`$ with $`u_{jk} = \sum_i \alpha_i s_k(z_i^{(j)})`$ and $`v_{jk} = \sum_i \alpha_i b_k(z_i^{(j)})`$ gives $`O(m)`$ score evaluation and $`O(mp)`$ incremental updates (skipped when $`\delta = 0`$):
 
-Maintaining $\mathbf{U}, \mathbf{V} \in \mathbb{R}^{m \times p}$ with $u_{jk} = \sum_i \alpha_i s_k(z_i^{(j)})$ and $v_{jk} = \sum_i \alpha_i b_k(z_i^{(j)})$ gives $O(m)$ score evaluation and $O(mp)$ incremental updates (skipped when $\delta = 0$):
-
-$$
-\text{Aggregate}(\mathbf{x}) = \frac{1}{\gamma_1}\sum_{j=1}^{m}\bigl(u_{j,k_j} x^{(j)} + v_{j,k_j}\bigr), \qquad
+```math
+\text{Aggregate}(\mathbf{x}) = \frac{1}{\gamma_1}\sum_{j=1}^{m}\left(u_{j,k_j} x^{(j)} + v_{j,k_j}\right), \qquad
 u_{jk} \mathrel{+}= \delta s_k(z_i^{(j)}),\quad v_{jk} \mathrel{+}= \delta b_k(z_i^{(j)}).
-$$
-
+```
 ### 4. Inference and VI residual
 
-Multi-class problems use One-vs-Rest (OVR) subproblems (for binary $K=2$ this trains the two non-parallel hyperplanes). The default decision rule assigns the class minimizing normalized surrogate distance:
+Multi-class problems use One-vs-Rest (OVR) subproblems (for binary $`K=2`$ this trains the two non-parallel hyperplanes). The default decision rule assigns the class minimizing normalized surrogate distance:
 
-$$
+```math
 \hat{y}(\mathbf{x}) = \arg\min_{r} \frac{|\tilde f_r(\mathbf{x})|}{\|\tilde{\mathbf{w}}_r\|_S}, \qquad
-\|\tilde{\mathbf{w}}_r\|_S = \sqrt{\max\Bigl\{\varepsilon_S,\; \frac{1}{\gamma_1}\sum_{i=1}^{n}\alpha_i\,\text{Aggregate}(\mathbf{x}_i)\Bigr\}}.
-$$
-
+\|\tilde{\mathbf{w}}_r\|_S = \sqrt{\max\left\{\varepsilon_S,\; \frac{1}{\gamma_1}\sum_{i=1}^{n}\alpha_i\,\text{Aggregate}(\mathbf{x}_i)\right\}}.
+```
 For convergence monitoring we compute the Jacobi-scaled variational inequality residual and its normalized version:
 
-$$
+```math
 r_D(\boldsymbol{\alpha}) = \|\boldsymbol{\alpha} - \pi_{\Omega}(\boldsymbol{\alpha} - D^{-1}(H\boldsymbol{\alpha} - \mathbf{b}))\|_2, \qquad
 \bar r_D(\boldsymbol{\alpha}) = \frac{r_D(\boldsymbol{\alpha})}{\max(1, \|\boldsymbol{\alpha}\|_2)}.
-$$
-
-Since $r_D(\boldsymbol{\alpha}) = 0$ iff $\boldsymbol{\alpha}$ is a fixed point of the DCD iteration, $\bar r_D$ is a valid convergence certificate for the generally asymmetric surrogate operator.
+```
+Since $`r_D(\boldsymbol{\alpha}) = 0`$ iff $`\boldsymbol{\alpha}`$ is a fixed point of the DCD iteration, $`\bar r_D`$ is a valid convergence certificate for the generally asymmetric surrogate operator.
 
 ---
 
@@ -129,15 +130,15 @@ More examples: `python examples/quickstart.py`.
 
 | Parameter | Default | Meaning / Guidance |
 |---|---|---|
-| `C` | `1.0` | Penalty $c_1$ bounding negative dual variables in $[0, C]$. Larger values penalize errors harder. |
-| `gamma` | `1.0` | TWSVM RKHS regularization $\gamma_1$ (not kernel bandwidth). Typical search range $[1, 100]$ in paper benchmarks. |
-| `p` | `10` | Number of PL intervals. $p \in [5, 10]$ gives a good accuracy/cost trade-off; epoch cost scales linearly with `p`. |
+| `C` | `1.0` | Penalty $`c_1`$ bounding negative dual variables in $`[0, C]`$. Larger values penalize errors harder. |
+| `gamma` | `1.0` | TWSVM RKHS regularization $`\gamma_1`$ (not kernel bandwidth). Typical search range $`[1, 100]`$ in paper benchmarks. |
+| `p` | `10` | Number of PL intervals. $`p \in [5, 10]`$ gives a good accuracy/cost trade-off; epoch cost scales linearly with `p`. |
 | `kernel` | `"chi2"` | `chi2`, `intersection`, `hellinger`, `linear`, `jensen_shannon`. Nonlinear choices are suited to non-negative min-max scaled features. |
-| `max_iter` / `tol` | `50` / `None` | Fixed epoch budget by default (paper protocol); set `tol` (e.g. `1e-4`) for early stopping on $\bar r_D$. |
-| `diag_mode` | `"surrogate"` | `"surrogate"` uses $\tilde K_{ii} = K_S(\mathbf{x}_i, \mathbf{x}_i)$ (paper Algorithm 2); `"exact"` uses exact $K_{ii}$ (as in the reference C++ loop). |
-| `decision_rule` | `"min_normalized_distance"` | `"min_normalized_distance"` uses $|\tilde f_r| / \|\tilde w_r\|_S$ (paper Eq. 28); `"min_abs_score"` uses $|\tilde f_r|$ (as in the reference C++ MEX `predict`). |
-| `normalize` | `True` | Fits min–max scaling on training data and clips test points to $[0, 1]$. Set `False` if data are already scaled. |
-| `compute_vi` | `True` | Record per-epoch VI residuals. Set `False` for pure speed benchmarks to avoid extra $O(nm)$ passes. |
+| `max_iter` / `tol` | `50` / `None` | Fixed epoch budget by default (paper protocol); set `tol` (e.g. `1e-4`) for early stopping on $`\bar r_D`$. |
+| `diag_mode` | `"surrogate"` | `"surrogate"` uses $`\tilde K_{ii} = K_S(\mathbf{x}_i, \mathbf{x}_i)`$ (paper Algorithm 2); `"exact"` uses exact $`K_{ii}`$ (as in the reference C++ loop). |
+| `decision_rule` | `"min_normalized_distance"` | `"min_normalized_distance"` uses $`\lvert \tilde f_r \rvert / \lVert \tilde w_r \rVert_S`$ (paper Eq. 28); `"min_abs_score"` uses $`\lvert \tilde f_r \rvert`$ (as in the reference C++ MEX `predict`). |
+| `normalize` | `True` | Fits min–max scaling on training data and clips test points to $`[0, 1]`$. Set `False` if data are already scaled. |
+| `compute_vi` | `True` | Record per-epoch VI residuals. Set `False` for pure speed benchmarks to avoid extra $`O(nm)`$ passes. |
 | `backend` | `"numba"` | `"numba"` JIT loops or `"python"` pure NumPy reference loop. |
 
 **Note on the two mode options:** `diag_mode="surrogate"` + `decision_rule="min_normalized_distance"` correspond to the paper formulas (Algorithm 2 and Eq. 28). Using `diag_mode="exact"` + `decision_rule="min_abs_score"` matches the reference C++/MEX experiment code paths. Both are exposed explicitly so results are transparent and reproducible.
@@ -148,11 +149,11 @@ More examples: `python examples/quickstart.py`.
 
 All figures and tables below were generated by scripts in `benchmarks/` on an Intel Xeon Silver 4110 (2.10 GHz) workstation with 64 GB RAM and are saved alongside raw JSON/CSV files in `benchmarks/results/`. Numbers reflect **this package's Python/Numba implementation**, not copied numbers from the paper tables. Every run uses train-only min-max normalization.
 
-### 1. Synthetic NDC scalability (up to $n_{train} = 10^6$)
+### 1. Synthetic NDC scalability (up to $`n_{train} = 10^6`$)
 
-NDC data use $m=64$, 10 Gaussian clusters labeled by a random separating hyperplane. `SPLAT` uses fixed budget $T=10$ epochs, `p=5`, `C=1`, `gamma=100` (the paper's NDC budget settings; VI logging disabled for timing). Exact TWSVM is bounded by a Gram memory budget (cutoff, not a timeout). LIBSVM has a preset size cutoff (`--svc-max-ntrain`).
+NDC data use $`m=64`$, 10 Gaussian clusters labeled by a random separating hyperplane. `SPLAT` uses fixed budget $`T=10`$ epochs, `p=5`, `C=1`, `gamma=100` (the paper's NDC budget settings; VI logging disabled for timing). Exact TWSVM is bounded by a Gram memory budget (cutoff, not a timeout). LIBSVM has a preset size cutoff (`--svc-max-ntrain`).
 
-**Memory accounting (excluding raw $X$, not OS peak RSS):** for SPLAT we sum the auxiliary arrays explicitly: $U, V$ ($16Kmp$ bytes across $K$ OVR planes), per-plane $\boldsymbol{\alpha}$ and permutation index ($16Kn$ bytes), and shared diagonal $K_{\text{diag}}$ ($8n$ bytes), totaling $(16K+8)n + 16Kmp$ bytes. LIBSVM uses the conservative lower bound of its kernel cache plus support-vector storage, and exact TWSVM uses $8n^2$ Gram bytes.
+**Memory accounting (excluding raw $`X`$, not OS peak RSS):** for SPLAT we sum the auxiliary arrays explicitly: $`U, V`$ ($`16Kmp`$ bytes across $`K`$ OVR planes), per-plane $`\boldsymbol{\alpha}`$ and permutation index ($`16Kn`$ bytes), and shared diagonal $`K_{\text{diag}}`$ ($`8n`$ bytes), totaling $`(16K+8)n + 16Kmp`$ bytes. LIBSVM uses the conservative lower bound of its kernel cache plus support-vector storage, and exact TWSVM uses $`8n^2`$ Gram bytes.
 
 ![NDC scalability](benchmarks/results/ndc_scalability.png)
 
@@ -174,7 +175,7 @@ NDC data use $m=64$, 10 Gaussian clusters labeled by a random separating hyperpl
 
 ### 2. Real-world datasets (70/30 stratified holdouts)
 
-`SPLAT` and `Exact TWSVM` share the **same $\chi^2$ kernel, `C=2`, `gamma=8`, `p=10`, `T=50` epochs** for a controlled comparison isolating the PL approximation. `LIBSVM (RBF)` and `LinearSVC` use different kernels as standard references (matching the broad-benchmark convention).
+`SPLAT` and `Exact TWSVM` share the **same $`\chi^2`$ kernel, `C=2`, `gamma=8`, `p=10`, `T=50` epochs** for a controlled comparison isolating the PL approximation. `LIBSVM (RBF)` and `LinearSVC` use different kernels as standard references (matching the broad-benchmark convention).
 
 | Method | Settings (C, gamma, p, T / kernel) | Sonar | Heart | DNA | USPS |
 |---|---|---:|---:|---:|---:|
@@ -196,10 +197,10 @@ pytest tests -v
 ```
 
 The test suite verifies, among other things:
-- PL chord slopes/intercepts against exact kernel values at knots for all five kernels, and $\kappa(x, 0)=0$ behavior;
-- Numba JIT solver vs. an independent endpoint-interpolation NumPy reference solver (agreement to $\sim 10^{-13}$);
+- PL chord slopes/intercepts against exact kernel values at knots for all five kernels, and $`\kappa(x, 0)=0`$ behavior;
+- Numba JIT solver vs. an independent endpoint-interpolation NumPy reference solver (agreement to $`\sim 10^{-13}`$);
 - Full compliance with all official scikit-learn `check_estimator` checks for `SPLATClassifier`;
-- Linear-kernel SPLAT primal weights $w_+ = \gamma_1^{-1}(\varphi(X_+)^\top \boldsymbol{\tau} + \varphi(X_-)^\top\boldsymbol{\lambda})$ against the classical matrix-inversion TWSVM solution (Eq. 6);
+- Linear-kernel SPLAT primal weights $`w_+ = \gamma_1^{-1}(\varphi(X_+)^\top \boldsymbol{\tau} + \varphi(X_-)^\top\boldsymbol{\lambda})`$ against the classical matrix-inversion TWSVM solution (Eq. 6);
 - `ExactKernelTWSVM` DCD optimum against `scipy.optimize.minimize` (SLSQP) on the classical box-constrained QPP (Eq. 7);
 - Box constraints, zero-diagonal handling, scikit-learn `clone` / `Pipeline` / `cross_val_score` / `pickle` compatibility, and input validation.
 
